@@ -8,19 +8,30 @@ FPS = 60
 # 颜色定义
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
-RED = (255, 50, 50)
-GREEN = (50, 205, 50)
-BLUE = (50, 150, 255)
-YELLOW = (255, 215, 0)
+RED = (220, 80, 80)
+GREEN = (80, 180, 80)
+BLUE = (80, 150, 220)
+YELLOW = (255, 200, 50)
 ORANGE = (255, 140, 0)
-PURPLE = (148, 0, 211)
-PINK = (255, 105, 180)
-BROWN = (139, 69, 19)
-GRAY = (128, 128, 128)
-DARK_GRAY = (64, 64, 64)
-LIGHT_GRAY = (192, 192, 192)
-SKY_BLUE = (135, 206, 235)
-GRASS_GREEN = (124, 252, 0)
+PURPLE = (160, 80, 200)
+PINK = (255, 150, 180)
+BROWN = (120, 70, 30)
+GRAY = (140, 140, 140)
+DARK_GRAY = (80, 80, 80)
+LIGHT_GRAY = (200, 200, 200)
+SKY_BLUE = (180, 220, 255)
+GRASS_GREEN = (80, 160, 80)
+DARK_GREEN = (60, 130, 60)
+GOLD = (255, 215, 0)
+DARK_ORANGE = (200, 100, 0)
+LIGHT_BROWN = (180, 130, 90)
+
+# 颜色渐变定义
+GRADIENT_GREEN = [(60, 150, 60), (80, 180, 80), (100, 200, 100)]
+GRADIENT_BLUE = [(60, 120, 180), (80, 150, 220), (100, 180, 255)]
+GRADIENT_ORANGE = [(200, 100, 0), (255, 140, 0), (255, 180, 80)]
+GRADIENT_RED = [(180, 60, 60), (220, 80, 80), (255, 120, 120)]
+GRADIENT_PURPLE = [(120, 60, 160), (160, 80, 200), (200, 120, 240)]
 
 # 物理参数
 GRAVITY = 0.5
@@ -31,35 +42,41 @@ FRICTION = 0.95
 # 弹弓设置
 SLINGSHOT_X = 150
 SLINGSHOT_Y = 450
-SLINGSHOT_MAX_PULL = 150
-SLINGSHOT_POWER = 0.3
+SLINGSHOT_MAX_PULL = 180
+SLINGSHOT_POWER = 0.28
 
 # 球的设置
 BALL_TYPES = {
     'normal': {
         'color': RED,
+        'gradient': GRADIENT_RED,
         'radius': 15,
         'mass': 1,
         'bounce': 0.7,
-        'name': '普通球'
+        'name': '普通球',
+        'description': '标准物理球，适合精确打击'
     },
     'explosive': {
         'color': ORANGE,
+        'gradient': GRADIENT_ORANGE,
         'radius': 18,
         'mass': 1.5,
         'bounce': 0.6,
-        'explosion_radius': 100,
-        'explosion_force': 15,
-        'name': '爆炸球'
+        'explosion_radius': 120,
+        'explosion_force': 18,
+        'name': '爆炸球',
+        'description': '撞击后产生范围爆炸'
     },
     'split': {
         'color': PURPLE,
+        'gradient': GRADIENT_PURPLE,
         'radius': 20,
         'mass': 1.2,
         'bounce': 0.65,
-        'split_count': 5,
-        'split_radius': 8,
-        'name': '分裂球'
+        'split_count': 6,
+        'split_radius': 10,
+        'name': '分裂球',
+        'description': '撞击后分裂成多个小球'
     }
 }
 
@@ -67,6 +84,7 @@ BALL_TYPES = {
 OBSTACLE_TYPES = {
     'wood': {
         'color': BROWN,
+        'light_color': LIGHT_BROWN,
         'health': 100,
         'mass': 1,
         'friction': 0.8,
@@ -76,6 +94,7 @@ OBSTACLE_TYPES = {
     },
     'stone': {
         'color': GRAY,
+        'light_color': LIGHT_GRAY,
         'health': 300,
         'mass': 3,
         'friction': 0.9,
@@ -85,6 +104,7 @@ OBSTACLE_TYPES = {
     },
     'monster': {
         'color': GREEN,
+        'light_color': (120, 220, 120),
         'health': 50,
         'mass': 0.8,
         'friction': 0.7,
@@ -98,6 +118,7 @@ OBSTACLE_TYPES = {
 LEVELS = [
     {
         'name': '新手教程',
+        'difficulty': '简单',
         'balls': [
             {'type': 'normal', 'count': 5}
         ],
@@ -106,10 +127,11 @@ LEVELS = [
             {'type': 'wood', 'x': 800, 'y': 450, 'width': 80, 'height': 80},
             {'type': 'monster', 'x': 750, 'y': 380, 'width': 60, 'height': 60}
         ],
-        'star_thresholds': [500, 800, 1200]  # 1星, 2星, 3星
+        'star_thresholds': [500, 800, 1200]
     },
     {
         'name': '石块挑战',
+        'difficulty': '普通',
         'balls': [
             {'type': 'normal', 'count': 4},
             {'type': 'explosive', 'count': 1}
@@ -124,6 +146,7 @@ LEVELS = [
     },
     {
         'name': '分裂狂潮',
+        'difficulty': '困难',
         'balls': [
             {'type': 'normal', 'count': 3},
             {'type': 'split', 'count': 2}
@@ -140,6 +163,7 @@ LEVELS = [
     },
     {
         'name': '终极挑战',
+        'difficulty': '地狱',
         'balls': [
             {'type': 'normal', 'count': 3},
             {'type': 'explosive', 'count': 2},
@@ -165,6 +189,7 @@ STATE_PLAYING = 'playing'
 STATE_PAUSED = 'paused'
 STATE_LEVEL_COMPLETE = 'level_complete'
 STATE_LEVEL_SELECT = 'level_select'
+STATE_GAME_OVER = 'game_over'
 
 # 字体设置
 FONT_SIZE = {
@@ -172,6 +197,6 @@ FONT_SIZE = {
     'subtitle': 48,
     'large': 36,
     'medium': 28,
-    'small': 20,
+    'small': 22,
     'tiny': 16
 }
