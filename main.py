@@ -286,72 +286,180 @@ class Obstacle(PhysicsObject):
         draw_y = self.y + self.shake_offset[1]
         
         if self.obstacle_type == 'wood':
-            pygame.draw.rect(screen, self.light_color, (draw_x + 2, draw_y + 2, self.width - 4, self.height // 2))
-            pygame.draw.rect(screen, self.color, (draw_x, draw_y, self.width, self.height))
+            box_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
             
-            for i in range(3):
-                line_x = draw_x + 15 + i * (self.width // 4)
-                pygame.draw.line(screen, (80, 50, 20), (line_x, draw_y + 5), (line_x, draw_y + self.height - 5), 2)
-                
-            pygame.draw.rect(screen, (80, 50, 20), (draw_x, draw_y, self.width, self.height), 3)
+            wood_gradient = [self.light_color, self.color, (80, 50, 20)]
+            draw_gradient_rect(box_surface, wood_gradient, (0, 0, self.width, self.height), vertical=False)
+            
+            highlight_surface = pygame.Surface((self.width - 10, self.height // 3), pygame.SRCALPHA)
+            draw_gradient_rect(highlight_surface, [(255, 255, 255, 80), (255, 255, 255, 0)], 
+                              (0, 0, self.width - 10, self.height // 3), vertical=True)
+            box_surface.blit(highlight_surface, (5, 3))
+            
+            for i in range(4):
+                line_x = 10 + i * (self.width // 5)
+                pygame.draw.line(box_surface, (60, 35, 15), (line_x, 5), (line_x, self.height - 5), 2)
+                pygame.draw.line(box_surface, (50, 30, 10), (line_x + 1, 5), (line_x + 1, self.height - 5), 1)
+            
+            nail_positions = [(8, 8), (self.width - 12, 8), (8, self.height - 12), (self.width - 12, self.height - 12)]
+            for nx, ny in nail_positions:
+                pygame.draw.circle(box_surface, (80, 80, 80), (nx + 2, ny + 2), 4)
+                pygame.draw.circle(box_surface, (120, 120, 120), (nx, ny), 3)
+            
+            draw_rounded_rect(box_surface, (50, 30, 10), (0, 0, self.width, self.height), 8, border_width=3)
+            
+            screen.blit(box_surface, (draw_x, draw_y))
             
         elif self.obstacle_type == 'stone':
-            pygame.draw.rect(screen, self.light_color, (draw_x + 3, draw_y + 3, self.width - 6, self.height // 3))
-            pygame.draw.rect(screen, self.color, (draw_x, draw_y, self.width, self.height))
+            stone_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
             
-            for i in range(3):
-                for j in range(2):
-                    dot_x = draw_x + 15 + i * (self.width // 4)
-                    dot_y = draw_y + 20 + j * (self.height // 3)
-                    pygame.draw.circle(screen, DARK_GRAY, (dot_x, dot_y), 4)
+            stone_gradient = [self.light_color, self.color, (60, 60, 60)]
+            draw_gradient_rect(stone_surface, stone_gradient, (0, 0, self.width, self.height), vertical=True)
+            
+            highlight_surface = pygame.Surface((self.width - 10, self.height // 4), pygame.SRCALPHA)
+            draw_gradient_rect(highlight_surface, [(255, 255, 255, 60), (255, 255, 255, 0)], 
+                              (0, 0, self.width - 10, self.height // 4), vertical=True)
+            stone_surface.blit(highlight_surface, (5, 5))
+            
+            for i in range(4):
+                for j in range(3):
+                    crack_x = 15 + i * (self.width // 5) + random.randint(-3, 3)
+                    crack_y = 20 + j * (self.height // 4) + random.randint(-3, 3)
+                    crack_size = random.randint(3, 6)
                     
-            pygame.draw.rect(screen, DARK_GRAY, (draw_x, draw_y, self.width, self.height), 3)
+                    pygame.draw.circle(stone_surface, (70, 70, 70), (crack_x, crack_y), crack_size)
+                    pygame.draw.circle(stone_surface, (50, 50, 50), (crack_x + 1, crack_y + 1), crack_size - 1)
+            
+            draw_rounded_rect(stone_surface, (40, 40, 40), (0, 0, self.width, self.height), 6, border_width=3)
+            
+            screen.blit(stone_surface, (draw_x, draw_y))
             
         elif self.obstacle_type == 'monster':
             center_x = draw_x + self.width // 2
             center_y = draw_y + self.height // 2
             
+            body_surface = pygame.Surface((self.width, self.height + 30), pygame.SRCALPHA)
+            
             body_gradient = [self.light_color, self.color, (40, 100, 40)]
-            draw_gradient_circle(screen, body_gradient, (center_x, center_y), self.width // 2)
+            draw_gradient_circle(body_surface, body_gradient, (self.width // 2, self.height // 2 + 15), self.width // 2)
+            
+            shadow_surface = pygame.Surface((self.width, 20), pygame.SRCALPHA)
+            pygame.draw.ellipse(shadow_surface, (0, 0, 0, 50), (5, 5, self.width - 10, 15))
+            screen.blit(shadow_surface, (draw_x, draw_y + self.height - 5))
+            
+            antenna_height = self.height // 3
+            antenna_swing = math.sin(pygame.time.get_ticks() * 0.005) * 3
+            
+            pygame.draw.line(body_surface, self.color, 
+                            (self.width // 4, self.height - 10), 
+                            (self.width // 4 + antenna_swing, self.height - 10 - antenna_height), 5)
+            pygame.draw.line(body_surface, self.color, 
+                            (self.width * 3 // 4, self.height - 10), 
+                            (self.width * 3 // 4 - antenna_swing, self.height - 10 - antenna_height), 5)
+            
+            antenna_ball_color = (150, 255, 150)
+            if int(pygame.time.get_ticks() / 300) % 2 == 0:
+                antenna_ball_color = (200, 255, 200)
+            
+            pygame.draw.circle(body_surface, antenna_ball_color, 
+                             (int(self.width // 4 + antenna_swing), self.height - 10 - antenna_height), 6)
+            pygame.draw.circle(body_surface, antenna_ball_color, 
+                             (int(self.width * 3 // 4 - antenna_swing), self.height - 10 - antenna_height), 6)
+            pygame.draw.circle(body_surface, (255, 255, 255), 
+                             (int(self.width // 4 + antenna_swing) - 2, self.height - 10 - antenna_height - 2), 2)
+            pygame.draw.circle(body_surface, (255, 255, 255), 
+                             (int(self.width * 3 // 4 - antenna_swing) - 2, self.height - 10 - antenna_height - 2), 2)
+            
+            highlight_surface = pygame.Surface((self.width // 2, self.height // 3), pygame.SRCALPHA)
+            draw_gradient_circle(highlight_surface, [(255, 255, 255, 80), (255, 255, 255, 0)], 
+                                (self.width // 4, self.height // 6), self.width // 4)
+            body_surface.blit(highlight_surface, (self.width // 4, self.height // 6))
+            
+            screen.blit(body_surface, (draw_x, draw_y - 15))
             
             eye_offset = self.width // 5
-            eye_y = center_y - self.height // 6
+            eye_y = center_y - self.height // 8
             
-            pygame.draw.circle(screen, WHITE, (center_x - eye_offset, eye_y), self.width // 6)
-            pygame.draw.circle(screen, WHITE, (center_x + eye_offset, eye_y), self.width // 6)
-            pygame.draw.circle(screen, BLACK, (center_x - eye_offset + 2, eye_y), self.width // 12)
-            pygame.draw.circle(screen, BLACK, (center_x + eye_offset + 2, eye_y), self.width // 12)
+            eye_bg_surface = pygame.Surface((self.width // 3 + 10, self.height // 5), pygame.SRCALPHA)
+            draw_rounded_rect(eye_bg_surface, (255, 255, 255, 200), 
+                            (0, 0, self.width // 3 + 10, self.height // 5), 10)
+            screen.blit(eye_bg_surface, (center_x - self.width // 3 - 5, eye_y - self.height // 10))
             
-            mouth_y = center_y + self.height // 5
-            pygame.draw.arc(screen, BLACK, (center_x - self.width // 4, mouth_y, self.width // 2, self.height // 4), 0, math.pi, 3)
+            pygame.draw.circle(screen, WHITE, (center_x - eye_offset, eye_y), self.width // 5)
+            pygame.draw.circle(screen, WHITE, (center_x + eye_offset, eye_y), self.width // 5)
             
-            antenna_height = self.height // 4
-            pygame.draw.line(screen, self.color, (center_x - self.width // 4, draw_y), (center_x - self.width // 4, draw_y - antenna_height), 4)
-            pygame.draw.line(screen, self.color, (center_x + self.width // 4, draw_y), (center_x + self.width // 4, draw_y - antenna_height), 4)
-            pygame.draw.circle(screen, (150, 255, 150), (center_x - self.width // 4, draw_y - antenna_height), 5)
-            pygame.draw.circle(screen, (150, 255, 150), (center_x + self.width // 4, draw_y - antenna_height), 5)
+            blink_phase = int(pygame.time.get_ticks() / 2000) % 10
+            if blink_phase < 8:
+                pupil_offset_x = 2
+                pygame.draw.circle(screen, (30, 30, 30), (center_x - eye_offset + pupil_offset_x, eye_y), self.width // 12)
+                pygame.draw.circle(screen, (30, 30, 30), (center_x + eye_offset + pupil_offset_x, eye_y), self.width // 12)
+                
+                pygame.draw.circle(screen, WHITE, (center_x - eye_offset + pupil_offset_x - 2, eye_y - 2), self.width // 24)
+                pygame.draw.circle(screen, WHITE, (center_x + eye_offset + pupil_offset_x - 2, eye_y - 2), self.width // 24)
+            else:
+                pygame.draw.line(screen, (30, 30, 30), 
+                                (center_x - eye_offset - self.width // 8, eye_y), 
+                                (center_x - eye_offset + self.width // 8, eye_y), 3)
+                pygame.draw.line(screen, (30, 30, 30), 
+                                (center_x + eye_offset - self.width // 8, eye_y), 
+                                (center_x + eye_offset + self.width // 8, eye_y), 3)
             
+            mouth_y = center_y + self.height // 6
+            mouth_width = self.width // 3
+            mouth_height = self.height // 6
+            
+            mouth_surface = pygame.Surface((mouth_width, mouth_height), pygame.SRCALPHA)
+            pygame.draw.ellipse(mouth_surface, (30, 20, 20), (0, 0, mouth_width, mouth_height))
+            pygame.draw.ellipse(mouth_surface, (255, 100, 100), (2, 2, mouth_width - 4, mouth_height // 2))
+            
+            screen.blit(mouth_surface, (center_x - mouth_width // 2, mouth_y))
+            
+            pygame.draw.arc(screen, (20, 10, 10), 
+                           (center_x - mouth_width // 2 - 2, mouth_y - 2, mouth_width + 4, mouth_height + 4), 
+                           0.1, math.pi - 0.1, 3)
+        
         if self.damage_animation > 0:
             flash_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-            alpha = int(150 * (self.damage_animation / 20))
-            pygame.draw.rect(flash_surface, (255, 255, 255, alpha), (0, 0, self.width, self.height))
+            alpha = int(180 * (self.damage_animation / 20))
+            
+            if self.obstacle_type == 'monster':
+                flash_color = (255, 100, 100, alpha)
+            else:
+                flash_color = (255, 255, 255, alpha)
+                
+            pygame.draw.rect(flash_surface, flash_color, (0, 0, self.width, self.height))
             screen.blit(flash_surface, (draw_x, draw_y))
             
         health_percent = self.health / self.max_health
         if health_percent < 1:
-            bar_width = self.width
-            bar_height = 6
-            bar_x = draw_x
-            bar_y = draw_y - 12
+            bar_width = self.width + 10
+            bar_height = 10
+            bar_x = draw_x - 5
+            bar_y = draw_y - 20
             
-            pygame.draw.rect(screen, DARK_GRAY, (bar_x, bar_y, bar_width, bar_height))
+            bar_bg_surface = pygame.Surface((bar_width, bar_height + 6), pygame.SRCALPHA)
+            draw_rounded_rect(bar_bg_surface, (0, 0, 0, 100), (0, 0, bar_width, bar_height + 6), 5)
+            screen.blit(bar_bg_surface, (bar_x, bar_y - 3))
+            
+            pygame.draw.rect(screen, DARK_GRAY, (bar_x + 2, bar_y, bar_width - 4, bar_height), border_radius=4)
+            
             if health_percent > 0.5:
                 health_color = GREEN
+                health_gradient = [(80, 200, 80), (100, 255, 100), (80, 200, 80)]
             elif health_percent > 0.25:
                 health_color = YELLOW
+                health_gradient = [(200, 200, 80), (255, 255, 100), (200, 200, 80)]
             else:
                 health_color = RED
-            pygame.draw.rect(screen, health_color, (bar_x, bar_y, bar_width * health_percent, bar_height))
+                health_gradient = [(200, 80, 80), (255, 100, 100), (200, 80, 80)]
+            
+            filled_width = int((bar_width - 4) * health_percent)
+            if filled_width > 0:
+                health_bar_surface = pygame.Surface((filled_width, bar_height - 2), pygame.SRCALPHA)
+                draw_gradient_rect(health_bar_surface, health_gradient, (0, 0, filled_width, bar_height - 2), vertical=True)
+                screen.blit(health_bar_surface, (bar_x + 2, bar_y + 1))
+            
+            pygame.draw.rect(screen, WHITE, (bar_x, bar_y, bar_width, bar_height), 2, border_radius=4)
 
 class Slingshot:
     def __init__(self):
@@ -360,8 +468,33 @@ class Slingshot:
         self.is_dragging = False
         self.drag_start = (self.x, self.y)
         self.drag_end = (self.x, self.y)
+        self.release_position = (self.x, self.y)
+        self.anchor_x = self.x
+        self.anchor_y = self.y - 40
         
-    def draw(self, screen):
+    def get_launch_direction(self):
+        if not self.is_dragging:
+            return 0, 0
+        dx = self.anchor_x - self.drag_end[0]
+        dy = self.anchor_y - self.drag_end[1]
+        distance = math.sqrt(dx * dx + dy * dy)
+        if distance < 5:
+            return 0, 0
+        return dx / distance, dy / distance
+    
+    def get_launch_power(self):
+        dx = self.anchor_x - self.drag_end[0]
+        dy = self.anchor_y - self.drag_end[1]
+        distance = math.sqrt(dx * dx + dy * dy)
+        return min(distance / SLINGSHOT_MAX_PULL, 1.0)
+    
+    def get_launch_velocity(self):
+        direction_x, direction_y = self.get_launch_direction()
+        power = self.get_launch_power()
+        speed = power * SLINGSHOT_MAX_PULL * SLINGSHOT_POWER
+        return direction_x * speed, direction_y * speed
+    
+    def draw(self, screen, current_ball=None):
         fork_width = 25
         fork_height = 80
         base_width = 60
@@ -384,6 +517,31 @@ class Slingshot:
         if self.is_dragging:
             pygame.draw.line(screen, (180, 150, 110), (self.x - fork_width, self.y - 30), self.drag_end, band_thickness)
             pygame.draw.line(screen, (180, 150, 110), (self.x + fork_width, self.y - 30), self.drag_end, band_thickness)
+            
+            power = self.get_launch_power()
+            if power > 0.1:
+                direction_x, direction_y = self.get_launch_direction()
+                arrow_length = 60
+                arrow_start_x = self.anchor_x
+                arrow_start_y = self.anchor_y
+                arrow_end_x = arrow_start_x + direction_x * arrow_length
+                arrow_end_y = arrow_start_y + direction_y * arrow_length
+                
+                arrow_color = (255, 100, 100) if power > 0.7 else (255, 200, 100) if power > 0.4 else (100, 255, 100)
+                pygame.draw.line(screen, arrow_color, (int(arrow_start_x), int(arrow_start_y)), 
+                                 (int(arrow_end_x), int(arrow_end_y)), 4)
+                
+                arrow_head_size = 12
+                angle = math.atan2(direction_y, direction_x)
+                head_x1 = arrow_end_x - math.cos(angle - 0.5) * arrow_head_size
+                head_y1 = arrow_end_y - math.sin(angle - 0.5) * arrow_head_size
+                head_x2 = arrow_end_x - math.cos(angle + 0.5) * arrow_head_size
+                head_y2 = arrow_end_y - math.sin(angle + 0.5) * arrow_head_size
+                pygame.draw.polygon(screen, arrow_color, [
+                    (int(arrow_end_x), int(arrow_end_y)),
+                    (int(head_x1), int(head_y1)),
+                    (int(head_x2), int(head_y2))
+                ])
         else:
             pygame.draw.line(screen, (180, 150, 110), (self.x - fork_width, self.y - 30), (self.x + fork_width, self.y - 30), band_thickness)
 
@@ -552,20 +710,22 @@ class Game:
             self.balls.append(self.current_ball)
             self.selected_ball_type = ball_type
             
-    def calculate_trajectory(self, start_x, start_y, vx, vy, steps=60):
+    def calculate_trajectory(self, start_x, start_y, vx, vy, steps=80, ball_radius=15):
         points = []
         x, y = start_x, start_y
         temp_vx, temp_vy = vx, vy
         
-        for _ in range(steps):
-            points.append((int(x), int(y)))
+        for step in range(steps):
+            points.append((int(x), int(y), step))
             temp_vy += GRAVITY
             temp_vx *= AIR_RESISTANCE
             temp_vy *= AIR_RESISTANCE
             x += temp_vx
             y += temp_vy
             
-            if y + 20 >= SCREEN_HEIGHT - 50 or x < 0 or x > SCREEN_WIDTH:
+            if y + ball_radius >= SCREEN_HEIGHT - 50 or x < -ball_radius or x > SCREEN_WIDTH + ball_radius:
+                if y + ball_radius >= SCREEN_HEIGHT - 50:
+                    points.append((int(x), int(SCREEN_HEIGHT - 50 - ball_radius), step + 1))
                 break
                 
         return points
@@ -729,33 +889,100 @@ class Game:
         sky_gradient = [SKY_BLUE, (200, 230, 255), (230, 245, 255)]
         draw_gradient_rect(self.screen, sky_gradient, (0, 0, SCREEN_WIDTH, SCREEN_HEIGHT), vertical=True)
         
-        pygame.draw.rect(self.screen, DARK_GREEN, (0, SCREEN_HEIGHT - 50, SCREEN_WIDTH, 50))
-        pygame.draw.rect(self.screen, GRASS_GREEN, (0, SCREEN_HEIGHT - 50, SCREEN_WIDTH, 10))
+        mountain_colors = [(100, 140, 100), (120, 160, 120), (140, 180, 140)]
+        mountain_heights = [120, 150, 100]
+        mountain_x_offsets = [0, 300, 600]
         
-        for i in range(SCREEN_WIDTH // 30):
-            grass_x = i * 30 + random.randint(-5, 5)
-            grass_height = random.randint(10, 20)
-            pygame.draw.line(self.screen, DARK_GREEN, (grass_x, SCREEN_HEIGHT - 50), (grass_x, SCREEN_HEIGHT - 50 - grass_height), 2)
+        for i, (color, height, x_offset) in enumerate(zip(mountain_colors, mountain_heights, mountain_x_offsets)):
+            mountain_surface = pygame.Surface((SCREEN_WIDTH, height), pygame.SRCALPHA)
+            mountain_points = [
+                (x_offset, height),
+                (x_offset + 200, height - 80),
+                (x_offset + 400, height)
+            ]
+            pygame.draw.polygon(mountain_surface, color, mountain_points)
+            pygame.draw.polygon(mountain_surface, (255, 255, 255, 180), [
+                (x_offset + 180, height - 70),
+                (x_offset + 200, height - 80),
+                (x_offset + 220, height - 70),
+                (x_offset + 200, height - 60)
+            ])
+            self.screen.blit(mountain_surface, (0, SCREEN_HEIGHT - 50 - height))
+        
+        ground_surface = pygame.Surface((SCREEN_WIDTH, 60), pygame.SRCALPHA)
+        draw_gradient_rect(ground_surface, [(60, 130, 60), (80, 150, 80), (50, 120, 50)], 
+                          (0, 0, SCREEN_WIDTH, 60), vertical=True)
+        self.screen.blit(ground_surface, (0, SCREEN_HEIGHT - 60))
+        
+        top_grass_surface = pygame.Surface((SCREEN_WIDTH, 15), pygame.SRCALPHA)
+        draw_gradient_rect(top_grass_surface, [(100, 180, 100), (80, 160, 80)], 
+                          (0, 0, SCREEN_WIDTH, 15), vertical=True)
+        self.screen.blit(top_grass_surface, (0, SCREEN_HEIGHT - 60))
+        
+        for i in range(SCREEN_WIDTH // 20):
+            grass_x = i * 20 + random.randint(-3, 3)
+            grass_base_y = SCREEN_HEIGHT - 60
+            grass_height = random.randint(8, 18)
             
+            for j in range(3):
+                blade_x = grass_x + j * 4 - 4
+                blade_height = grass_height + random.randint(-3, 3)
+                curve = random.randint(-2, 2)
+                
+                pygame.draw.line(self.screen, (40, 100, 40), 
+                                (blade_x, grass_base_y), 
+                                (blade_x + curve, grass_base_y - blade_height), 2)
+        
+        flower_positions = [(100, SCREEN_HEIGHT - 65), (350, SCREEN_HEIGHT - 68), 
+                           (600, SCREEN_HEIGHT - 63), (850, SCREEN_HEIGHT - 66)]
+        flower_colors = [(255, 150, 200), (255, 255, 150), (200, 150, 255), (255, 200, 150)]
+        
+        for (x, y), color in zip(flower_positions, flower_colors):
+            pygame.draw.line(self.screen, (50, 120, 50), (x, y + 5), (x, y + 15), 2)
+            for angle in range(0, 360, 72):
+                petal_x = x + math.cos(math.radians(angle)) * 5
+                petal_y = y + math.sin(math.radians(angle)) * 5
+                pygame.draw.circle(self.screen, color, (int(petal_x), int(petal_y)), 4)
+            pygame.draw.circle(self.screen, (255, 220, 100), (x, y), 3)
+        
         sun_x, sun_y = 880, 70
-        sun_surface = pygame.Surface((120, 120), pygame.SRCALPHA)
-        for r in range(60, 0, -1):
-            alpha = int(100 * (1 - r / 60))
-            pygame.draw.circle(sun_surface, (255, 255, 200, alpha), (60, 60), r)
-        pygame.draw.circle(sun_surface, (*YELLOW, 255), (60, 60), 35)
-        pygame.draw.circle(sun_surface, (255, 255, 150, 255), (55, 55), 15)
-        self.screen.blit(sun_surface, (sun_x - 60, sun_y - 60))
+        sun_surface = pygame.Surface((140, 140), pygame.SRCALPHA)
+        
+        for r in range(70, 0, -1):
+            alpha = int(80 * (1 - r / 70))
+            pygame.draw.circle(sun_surface, (255, 255, 180, alpha), (70, 70), r)
+        
+        for angle in range(0, 360, 30):
+            ray_x = 70 + math.cos(math.radians(angle)) * 50
+            ray_y = 70 + math.sin(math.radians(angle)) * 50
+            pygame.draw.line(sun_surface, (255, 220, 100, 150), 
+                           (70, 70), (int(ray_x), int(ray_y)), 4)
+        
+        pygame.draw.circle(sun_surface, (*YELLOW, 255), (70, 70), 40)
+        pygame.draw.circle(sun_surface, (255, 255, 150, 255), (65, 65), 18)
+        
+        pygame.draw.circle(sun_surface, (80, 60, 40, 255), (60, 70), 4)
+        pygame.draw.circle(sun_surface, (80, 60, 40, 255), (80, 70), 4)
+        
+        smile_surface = pygame.Surface((30, 15), pygame.SRCALPHA)
+        pygame.draw.arc(smile_surface, (80, 60, 40, 255), (0, 0, 30, 15), 0.2, math.pi - 0.2, 3)
+        sun_surface.blit(smile_surface, (55, 78))
+        
+        self.screen.blit(sun_surface, (sun_x - 70, sun_y - 70))
         
         time = pygame.time.get_ticks() * 0.02
         for i, offset in enumerate(self.cloud_offsets):
-            cloud_x = ((offset + time + i * 150) % (SCREEN_WIDTH + 200)) - 100
-            cloud_y = 60 + i * 30
+            cloud_x = ((offset + time + i * 150) % (SCREEN_WIDTH + 250)) - 125
+            cloud_y = 70 + i * 35
             
-            cloud_surface = pygame.Surface((120, 60), pygame.SRCALPHA)
-            pygame.draw.circle(cloud_surface, (255, 255, 255, 200), (40, 30), 25)
-            pygame.draw.circle(cloud_surface, (255, 255, 255, 220), (70, 35), 20)
-            pygame.draw.circle(cloud_surface, (255, 255, 255, 180), (20, 35), 18)
-            pygame.draw.circle(cloud_surface, (255, 255, 255, 200), (55, 25), 22)
+            cloud_surface = pygame.Surface((150, 70), pygame.SRCALPHA)
+            
+            pygame.draw.circle(cloud_surface, (255, 255, 255, 220), (50, 35), 30)
+            pygame.draw.circle(cloud_surface, (255, 255, 255, 240), (90, 40), 25)
+            pygame.draw.circle(cloud_surface, (255, 255, 255, 200), (25, 40), 20)
+            pygame.draw.circle(cloud_surface, (255, 255, 255, 220), (70, 30), 28)
+            pygame.draw.circle(cloud_surface, (255, 255, 255, 180), (110, 35), 18)
+            
             self.screen.blit(cloud_surface, (cloud_x, cloud_y))
             
     def draw_button(self, rect, text, base_color, hover_color=None, text_color=WHITE, border_radius=15, center_text=True):
@@ -800,69 +1027,134 @@ class Game:
     def draw_level_select(self):
         self.draw_background()
         
-        GameAssets.draw_text(self.screen, "选择关卡", SCREEN_WIDTH // 2, 70, FONT_SIZE['subtitle'], (120, 60, 160), center=True, bold=True)
+        title_bg = pygame.Surface((400, 80), pygame.SRCALPHA)
+        title_bg.fill((0, 0, 0, 100))
+        draw_rounded_rect(title_bg, (120, 60, 160), (0, 0, 400, 80), 40, border_width=3, border_color=(200, 150, 255))
+        self.screen.blit(title_bg, (SCREEN_WIDTH // 2 - 200, 30))
+        
+        GameAssets.draw_text(self.screen, "选择关卡", SCREEN_WIDTH // 2, 70, FONT_SIZE['subtitle'], WHITE, center=True, bold=True)
         
         back_button = pygame.Rect(50, 40, 120, 50)
-        back_colors = [(140, 40, 40), (170, 60, 60), (200, 80, 80)]
-        back_hover = [(160, 50, 50), (190, 70, 70), (220, 90, 90)]
+        back_colors = [(140, 40, 40), (180, 60, 60), (220, 80, 80)]
+        back_hover = [(160, 50, 50), (200, 70, 70), (240, 90, 90)]
         is_back_hover = self.draw_button(back_button, "返回", back_colors, back_hover)
         self.button_hover = 'back' if is_back_hover else None
         
         level_buttons = []
+        card_width = 170
+        card_height = 180
+        spacing_x = 50
+        spacing_y = 40
+        
+        total_cols = 4
+        start_x = (SCREEN_WIDTH - (total_cols * card_width + (total_cols - 1) * spacing_x)) // 2
+        start_y = 140
+        
         for i, level in enumerate(LEVELS):
-            col = i % 4
-            row = i // 4
-            x = 120 + col * 200
-            y = 140 + row * 190
+            col = i % total_cols
+            row = i // total_cols
+            x = start_x + col * (card_width + spacing_x)
+            y = start_y + row * (card_height + spacing_y)
             
             is_unlocked = (i + 1) in self.levels_unlocked
-            button_rect = pygame.Rect(x, y, 160, 160)
-            
-            if is_unlocked:
-                colors = [(60, 100, 60), (80, 130, 80), (100, 160, 100)]
-                hover_colors = [(70, 120, 70), (90, 150, 90), (110, 180, 110)]
-            else:
-                colors = [(60, 60, 60), (80, 80, 80), (100, 100, 100)]
-                hover_colors = None
-                
-            draw_gradient_rect(self.screen, colors, button_rect, vertical=True)
+            button_rect = pygame.Rect(x, y, card_width, card_height)
             
             is_hover = button_rect.collidepoint(self.mouse_pos)
+            
+            if is_unlocked:
+                if is_hover:
+                    colors = [(80, 140, 80), (100, 170, 100), (120, 200, 120)]
+                else:
+                    colors = [(60, 120, 60), (80, 150, 80), (100, 180, 100)]
+            else:
+                colors = [(50, 50, 50), (70, 70, 70), (90, 90, 90)]
+            
+            card_surface = pygame.Surface((card_width, card_height), pygame.SRCALPHA)
+            draw_gradient_rect(card_surface, colors, (0, 0, card_width, card_height), vertical=True)
+            
             if is_hover and is_unlocked:
+                glow_surface = pygame.Surface((card_width + 10, card_height + 10), pygame.SRCALPHA)
+                draw_rounded_rect(glow_surface, (255, 255, 200, 100), (0, 0, card_width + 10, card_height + 10), 25)
+                self.screen.blit(glow_surface, (x - 5, y - 5))
                 self.button_hover = f'level_{i}'
-                if hover_colors:
-                    draw_gradient_rect(self.screen, hover_colors, button_rect, vertical=True)
-                    
-            border_color = (100, 100, 100) if not is_hover else (200, 200, 200)
-            draw_rounded_rect(self.screen, border_color, button_rect, 20, border_width=3)
             
-            GameAssets.draw_text(self.screen, f"第 {i + 1} 关", button_rect.centerx, button_rect.centery - 50, FONT_SIZE['medium'], WHITE, center=True, bold=True)
+            border_color = GOLD if is_hover and is_unlocked else (100, 100, 100)
+            draw_rounded_rect(card_surface, border_color, (0, 0, card_width, card_height), 20, border_width=4)
             
-            name_font = GameAssets.get_font(FONT_SIZE['small'])
-            name_lines = self.wrap_text(level['name'], name_font, 140)
+            header_surface = pygame.Surface((card_width - 20, 40), pygame.SRCALPHA)
+            if is_unlocked:
+                header_color = (80, 60, 40, 150)
+            else:
+                header_color = (40, 40, 40, 150)
+            draw_rounded_rect(header_surface, header_color, (0, 0, card_width - 20, 40), 10)
+            card_surface.blit(header_surface, (10, 10))
+            
+            level_num_font = GameAssets.get_font(FONT_SIZE['medium'], bold=True)
+            level_num_surface = level_num_font.render(f"第 {i + 1} 关", True, WHITE)
+            level_num_rect = level_num_surface.get_rect(center=(card_width // 2, 30))
+            card_surface.blit(level_num_surface, level_num_rect)
+            
+            name_font = GameAssets.get_font(FONT_SIZE['small'], bold=True)
+            name_lines = self.wrap_text(level['name'], name_font, card_width - 20)
             for j, line in enumerate(name_lines):
-                GameAssets.draw_text(self.screen, line, button_rect.centerx, button_rect.centery - 20 + j * 22, FONT_SIZE['small'], WHITE, center=True)
+                name_surface = name_font.render(line, True, WHITE)
+                name_rect = name_surface.get_rect(center=(card_width // 2, 65 + j * 20))
+                card_surface.blit(name_surface, name_rect)
             
             difficulty = level.get('difficulty', '普通')
             if difficulty == '简单':
-                diff_color = (100, 200, 100)
+                diff_color = (100, 255, 100)
+                diff_bg = (50, 150, 50, 150)
             elif difficulty == '普通':
-                diff_color = (200, 200, 100)
+                diff_color = (255, 255, 100)
+                diff_bg = (150, 150, 50, 150)
             elif difficulty == '困难':
-                diff_color = (200, 150, 100)
+                diff_color = (255, 180, 100)
+                diff_bg = (150, 100, 50, 150)
             else:
-                diff_color = (200, 100, 100)
-            GameAssets.draw_text(self.screen, f"难度: {difficulty}", button_rect.centerx, button_rect.centery + 10, FONT_SIZE['tiny'], diff_color, center=True)
+                diff_color = (255, 100, 100)
+                diff_bg = (150, 50, 50, 150)
+            
+            diff_bg_surface = pygame.Surface((80, 22), pygame.SRCALPHA)
+            draw_rounded_rect(diff_bg_surface, diff_bg, (0, 0, 80, 22), 11)
+            card_surface.blit(diff_bg_surface, (card_width // 2 - 40, 95))
+            
+            diff_font = GameAssets.get_font(FONT_SIZE['tiny'], bold=True)
+            diff_surface = diff_font.render(difficulty, True, diff_color)
+            diff_rect = diff_surface.get_rect(center=(card_width // 2, 106))
+            card_surface.blit(diff_surface, diff_rect)
+            
+            stars = self.level_stars.get(i, 0)
+            
+            star_y = 130
+            star_spacing = 35
+            for star_idx in range(3):
+                star_x = card_width // 2 - star_spacing + star_idx * star_spacing
+                is_filled = star_idx < stars
                 
-            if i in self.level_stars:
-                stars = self.level_stars[i]
-                star_text = "★" * stars + "☆" * (3 - stars)
-                GameAssets.draw_text(self.screen, star_text, button_rect.centerx, button_rect.centery + 35, FONT_SIZE['large'], GOLD, center=True)
-            elif is_unlocked:
-                GameAssets.draw_text(self.screen, "☆☆☆", button_rect.centerx, button_rect.centery + 35, FONT_SIZE['large'], (150, 150, 150), center=True)
-            else:
-                GameAssets.draw_text(self.screen, "🔒 已锁定", button_rect.centerx, button_rect.centery + 35, FONT_SIZE['small'], (150, 150, 150), center=True)
+                if is_filled:
+                    star_font = GameAssets.get_font(FONT_SIZE['large'], bold=True)
+                    star_surface = star_font.render("★", True, GOLD)
+                else:
+                    star_font = GameAssets.get_font(FONT_SIZE['large'])
+                    star_color = (150, 150, 150) if is_unlocked else (80, 80, 80)
+                    star_surface = star_font.render("☆", True, star_color)
                 
+                star_rect = star_surface.get_rect(center=(star_x, star_y))
+                card_surface.blit(star_surface, star_rect)
+            
+            if not is_unlocked:
+                lock_overlay = pygame.Surface((card_width, card_height), pygame.SRCALPHA)
+                lock_overlay.fill((0, 0, 0, 100))
+                
+                lock_font = GameAssets.get_font(FONT_SIZE['medium'], bold=True)
+                lock_surface = lock_font.render("🔒 已锁定", True, (200, 200, 200))
+                lock_rect = lock_surface.get_rect(center=(card_width // 2, card_height - 30))
+                lock_overlay.blit(lock_surface, lock_rect)
+                
+                card_surface.blit(lock_overlay, (0, 0))
+            
+            self.screen.blit(card_surface, (x, y))
             level_buttons.append((button_rect, is_unlocked, i))
             
         return back_button, level_buttons
@@ -901,54 +1193,93 @@ class Game:
             floating_text.draw(self.screen)
             
         if self.slingshot.is_dragging and not self.current_ball.is_launched:
-            ball_start_x = self.slingshot.x
-            ball_start_y = self.slingshot.y - 40
-            dx = ball_start_x - self.slingshot.drag_end[0]
-            dy = ball_start_y - self.slingshot.drag_end[1]
-            vx = dx * SLINGSHOT_POWER
-            vy = dy * SLINGSHOT_POWER
+            vx, vy = self.slingshot.get_launch_velocity()
             
-            trajectory = self.calculate_trajectory(
-                self.slingshot.drag_end[0], 
-                self.slingshot.drag_end[1], 
-                vx, vy
-            )
-            
-            for i, point in enumerate(trajectory):
-                size = max(3, 10 - i // 4)
-                alpha = max(80, 255 - i * 4)
+            if abs(vx) > 0.1 or abs(vy) > 0.1:
+                ball_config = BALL_TYPES[self.current_ball.ball_type]
+                trajectory = self.calculate_trajectory(
+                    self.slingshot.drag_end[0], 
+                    self.slingshot.drag_end[1], 
+                    vx, vy,
+                    ball_radius=ball_config['radius']
+                )
                 
-                surface = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
+                for i, (x, y, step) in enumerate(trajectory):
+                    if i % 3 == 0:
+                        size = max(4, 12 - step // 6)
+                        alpha = max(60, 220 - step * 3)
+                        
+                        surface = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
+                        
+                        if step < 15:
+                            color = (*RED, alpha)
+                        elif step < 40:
+                            color = (*ORANGE, alpha)
+                        else:
+                            color = (*YELLOW, alpha)
+                            
+                        pygame.draw.circle(surface, color, (size, size), size)
+                        self.screen.blit(surface, (x - size, y - size))
                 
-                if i % 2 == 0:
-                    color = (*YELLOW, alpha)
-                else:
-                    color = (*WHITE, alpha)
+                direction_x, direction_y = self.slingshot.get_launch_direction()
+                if abs(direction_x) > 0.01 or abs(direction_y) > 0.01:
+                    angle = math.degrees(math.atan2(-direction_y, direction_x))
+                    if angle < 0:
+                        angle += 360
                     
-                pygame.draw.circle(surface, color, (size, size), size)
-                self.screen.blit(surface, (point[0] - size, point[1] - size))
-                
-            total_distance = math.sqrt(dx * dx + dy * dy)
-            power_percent = min(total_distance / SLINGSHOT_MAX_PULL, 1.0)
+                    angle_text = f"角度: {angle:.0f}°"
+                    GameAssets.draw_text(self.screen, angle_text, 35, 230, FONT_SIZE['small'], BLACK, bold=True)
             
-            power_bar_width = 150
-            power_bar_height = 20
+            power_percent = self.slingshot.get_launch_power()
+            
+            power_bar_width = 180
+            power_bar_height = 25
             power_bar_x = 30
             power_bar_y = 180
             
-            GameAssets.draw_text(self.screen, "发射力度", power_bar_x, power_bar_y - 25, FONT_SIZE['small'], BLACK)
+            power_bg_surface = pygame.Surface((power_bar_width + 10, power_bar_height + 35), pygame.SRCALPHA)
+            power_bg_surface.fill((0, 0, 0, 80))
+            self.screen.blit(power_bg_surface, (power_bar_x - 5, power_bar_y - 5))
+            
+            GameAssets.draw_text(self.screen, "发射力度", power_bar_x, power_bar_y - 25, FONT_SIZE['small'], WHITE, bold=True)
             
             pygame.draw.rect(self.screen, DARK_GRAY, (power_bar_x, power_bar_y, power_bar_width, power_bar_height), border_radius=5)
             
-            if power_percent < 0.5:
-                power_color = GREEN
-            elif power_percent < 0.8:
-                power_color = YELLOW
-            else:
-                power_color = RED
-                
-            pygame.draw.rect(self.screen, power_color, (power_bar_x, power_bar_y, power_bar_width * power_percent, power_bar_height), border_radius=5)
+            gradient_colors = []
+            for i in range(int(power_bar_width * power_percent)):
+                ratio = i / power_bar_width
+                if ratio < 0.33:
+                    g = 255
+                    r = int(ratio * 3 * 255)
+                elif ratio < 0.66:
+                    r = 255
+                    g = int(255 - (ratio - 0.33) * 3 * 255)
+                else:
+                    r = 255
+                    g = 0
+                gradient_colors.append((r, g, 0))
+            
+            filled_width = int(power_bar_width * power_percent)
+            if filled_width > 0:
+                for i in range(filled_width):
+                    ratio = i / power_bar_width
+                    if ratio < 0.33:
+                        color = GREEN
+                    elif ratio < 0.66:
+                        color = YELLOW
+                    else:
+                        color = RED
+                    pygame.draw.line(self.screen, color, 
+                                     (power_bar_x + i, power_bar_y), 
+                                     (power_bar_x + i, power_bar_y + power_bar_height))
+            
             pygame.draw.rect(self.screen, WHITE, (power_bar_x, power_bar_y, power_bar_width, power_bar_height), 2, border_radius=5)
+            
+            power_text = f"{int(power_percent * 100)}%"
+            GameAssets.draw_text(self.screen, power_text, 
+                                power_bar_x + power_bar_width // 2, 
+                                power_bar_y + power_bar_height // 2 - 8, 
+                                FONT_SIZE['small'], WHITE, center=True, bold=True)
             
         self.slingshot.draw(self.screen)
         
@@ -958,43 +1289,98 @@ class Game:
                 
         if not self.current_ball.is_launched and not self.slingshot.is_dragging:
             self.current_ball.draw(self.screen)
-            
-        hud_bg = pygame.Surface((220, 130), pygame.SRCALPHA)
-        hud_bg.fill((0, 0, 0, 100))
-        self.screen.blit(hud_bg, (20, 20))
         
-        GameAssets.draw_text(self.screen, f"分数: {self.score}", 35, 35, FONT_SIZE['medium'], WHITE, bold=True)
-        GameAssets.draw_text(self.screen, f"球数: {self.current_ball_index + 1}/{len(self.balls_available)}", 35, 65, FONT_SIZE['medium'], WHITE, bold=True)
-        GameAssets.draw_text(self.screen, f"类型: {BALL_TYPES[self.selected_ball_type]['name']}", 35, 95, FONT_SIZE['medium'], WHITE, bold=True)
+        left_hud_x = 20
+        left_hud_y = 20
+        left_hud_width = 240
+        left_hud_height = 160
         
-        level_hud = pygame.Surface((280, 50), pygame.SRCALPHA)
-        level_hud.fill((0, 0, 0, 100))
-        self.screen.blit(level_hud, (SCREEN_WIDTH - 300, 20))
+        left_hud_bg = pygame.Surface((left_hud_width, left_hud_height), pygame.SRCALPHA)
+        draw_rounded_rect(left_hud_bg, (0, 0, 0, 120), (0, 0, left_hud_width, left_hud_height), 15)
+        draw_rounded_rect(left_hud_bg, (100, 150, 255, 50), (0, 0, left_hud_width, left_hud_height), 15, border_width=2)
+        self.screen.blit(left_hud_bg, (left_hud_x, left_hud_y))
         
-        level_text = f"关卡 {self.current_level + 1}: {LEVELS[self.current_level]['name']}"
-        GameAssets.draw_text(self.screen, level_text, SCREEN_WIDTH - 285, 35, FONT_SIZE['medium'], WHITE, bold=True)
+        GameAssets.draw_text(self.screen, "游戏状态", left_hud_x + 15, left_hud_y + 10, FONT_SIZE['small'], GOLD, bold=True)
         
-        pause_button = pygame.Rect(SCREEN_WIDTH - 140, 90, 120, 45)
-        pause_colors = [(140, 100, 40), (170, 120, 60), (200, 140, 80)]
-        pause_hover = [(160, 120, 50), (190, 140, 70), (220, 160, 90)]
-        is_pause_hover = self.draw_button(pause_button, "暂停", pause_colors, pause_hover)
+        score_icon_x = left_hud_x + 15
+        score_icon_y = left_hud_y + 35
+        score_surface = pygame.Surface((30, 30), pygame.SRCALPHA)
+        draw_gradient_circle(score_surface, [(255, 215, 0), (255, 180, 0)], (15, 15), 12)
+        self.screen.blit(score_surface, (score_icon_x, score_icon_y))
+        GameAssets.draw_text(self.screen, f"分数: {self.score}", score_icon_x + 40, score_icon_y + 5, FONT_SIZE['medium'], WHITE, bold=True)
+        
+        ball_icon_x = left_hud_x + 15
+        ball_icon_y = left_hud_y + 70
+        ball_config = BALL_TYPES[self.selected_ball_type]
+        ball_surface = pygame.Surface((30, 30), pygame.SRCALPHA)
+        draw_gradient_circle(ball_surface, ball_config['gradient'], (15, 15), 12)
+        self.screen.blit(ball_surface, (ball_icon_x, ball_icon_y))
+        GameAssets.draw_text(self.screen, f"球数: {self.current_ball_index + 1}/{len(self.balls_available)}", 
+                             ball_icon_x + 40, ball_icon_y + 5, FONT_SIZE['medium'], WHITE, bold=True)
+        
+        type_icon_x = left_hud_x + 15
+        type_icon_y = left_hud_y + 105
+        GameAssets.draw_text(self.screen, f"类型: {ball_config['name']}", 
+                             type_icon_x, type_icon_y, FONT_SIZE['small'], ball_config['color'], bold=True)
+        GameAssets.draw_text(self.screen, ball_config['description'], 
+                             type_icon_x, type_icon_y + 18, FONT_SIZE['tiny'], LIGHT_GRAY)
+        
+        right_hud_x = SCREEN_WIDTH - 260
+        right_hud_y = 20
+        right_hud_width = 240
+        right_hud_height = 200
+        
+        right_hud_bg = pygame.Surface((right_hud_width, right_hud_height), pygame.SRCALPHA)
+        draw_rounded_rect(right_hud_bg, (0, 0, 0, 120), (0, 0, right_hud_width, right_hud_height), 15)
+        draw_rounded_rect(right_hud_bg, (255, 150, 100, 50), (0, 0, right_hud_width, right_hud_height), 15, border_width=2)
+        self.screen.blit(right_hud_bg, (right_hud_x, right_hud_y))
+        
+        GameAssets.draw_text(self.screen, "关卡信息", right_hud_x + 15, right_hud_y + 10, FONT_SIZE['small'], GOLD, bold=True)
+        
+        level_text = f"第 {self.current_level + 1} 关"
+        GameAssets.draw_text(self.screen, level_text, right_hud_x + 15, right_hud_y + 35, FONT_SIZE['medium'], WHITE, bold=True)
+        GameAssets.draw_text(self.screen, LEVELS[self.current_level]['name'], 
+                             right_hud_x + 15, right_hud_y + 60, FONT_SIZE['small'], LIGHT_GRAY)
+        
+        remaining_monsters = [o for o in self.obstacles if o.obstacle_type == 'monster' and not o.is_destroyed]
+        monster_icon_x = right_hud_x + 15
+        monster_icon_y = right_hud_y + 85
+        
+        monster_surface = pygame.Surface((24, 24), pygame.SRCALPHA)
+        draw_gradient_circle(monster_surface, [(100, 220, 100), (60, 150, 60)], (12, 12), 10)
+        self.screen.blit(monster_surface, (monster_icon_x, monster_icon_y))
+        
+        monster_count_color = RED if len(remaining_monsters) > 0 else GREEN
+        GameAssets.draw_text(self.screen, f"剩余怪物: {len(remaining_monsters)}", 
+                             monster_icon_x + 30, monster_icon_y + 3, FONT_SIZE['small'], monster_count_color, bold=True)
+        
+        if self.current_level in self.level_stars:
+            current_stars = self.level_stars[self.current_level]
+            star_text = "★" * current_stars + "☆" * (3 - current_stars)
+            GameAssets.draw_text(self.screen, star_text, right_hud_x + right_hud_width // 2, 
+                                 monster_icon_y + 35, FONT_SIZE['medium'], GOLD, center=True, bold=True)
+        
+        button_x = right_hud_x + 15
+        button_width = right_hud_width - 30
+        button_height = 40
+        
+        pause_button = pygame.Rect(button_x, right_hud_y + 130, button_width, button_height)
+        pause_colors = [(80, 120, 200), (100, 150, 230), (120, 180, 255)]
+        pause_hover = [(100, 140, 220), (120, 170, 250), (140, 200, 255)]
+        is_pause_hover = self.draw_button(pause_button, "暂停游戏", pause_colors, pause_hover)
         if is_pause_hover:
             self.button_hover = 'pause'
-            
-        restart_button = pygame.Rect(SCREEN_WIDTH - 140, 145, 120, 45)
-        restart_colors = [(140, 40, 40), (170, 60, 60), (200, 80, 80)]
-        restart_hover = [(160, 50, 50), (190, 70, 70), (220, 90, 90)]
-        is_restart_hover = self.draw_button(restart_button, "重开", restart_colors, restart_hover)
+        
+        restart_button = pygame.Rect(button_x, right_hud_y + 175, button_width, button_height)
+        restart_colors = [(200, 80, 80), (230, 100, 100), (255, 120, 120)]
+        restart_hover = [(220, 100, 100), (250, 120, 120), (255, 140, 140)]
+        is_restart_hover = self.draw_button(restart_button, "重新开始", restart_colors, restart_hover)
         if is_restart_hover:
             self.button_hover = 'restart'
-            
-        remaining_monsters = [o for o in self.obstacles if o.obstacle_type == 'monster' and not o.is_destroyed]
-        monster_text = f"剩余怪物: {len(remaining_monsters)}"
-        GameAssets.draw_text(self.screen, monster_text, 35, 130, FONT_SIZE['small'], RED, bold=True)
         
-        self.draw_ball_selector()
+        ball_selector_buttons = self.draw_ball_selector()
         
-        return pause_button, restart_button
+        return pause_button, restart_button, ball_selector_buttons
         
     def draw_ball_selector(self):
         unique_ball_types = []
@@ -1005,22 +1391,25 @@ class Game:
                 unique_ball_types.append(ball_type)
                 
         if len(unique_ball_types) <= 1:
-            return
+            return []
             
         selector_x = 30
-        selector_y = 250
+        selector_y = 290
         button_width = 160
         button_height = 55
         spacing = 10
         
-        selector_bg = pygame.Surface((button_width + 20, len(unique_ball_types) * (button_height + spacing) + 30), pygame.SRCALPHA)
-        selector_bg.fill((0, 0, 0, 80))
+        selector_bg = pygame.Surface((button_width + 20, len(unique_ball_types) * (button_height + spacing) + 35), pygame.SRCALPHA)
+        selector_bg.fill((0, 0, 0, 100))
         self.screen.blit(selector_bg, (selector_x - 10, selector_y - 15))
         
-        GameAssets.draw_text(self.screen, "【选择球类型】", selector_x + 10, selector_y - 5, FONT_SIZE['small'], WHITE, bold=True)
+        title_rect = GameAssets.draw_text(self.screen, "弹药库", selector_x + 10, selector_y - 5, FONT_SIZE['small'], GOLD, bold=True)
+        
+        button_rects = []
         
         for i, ball_type in enumerate(unique_ball_types):
-            button_rect = pygame.Rect(selector_x, selector_y + 5 + i * (button_height + spacing), button_width, button_height)
+            button_rect = pygame.Rect(selector_x, selector_y + 10 + i * (button_height + spacing), button_width, button_height)
+            button_rects.append((button_rect, ball_type))
             
             is_selected = ball_type == self.selected_ball_type
             is_hover = button_rect.collidepoint(self.mouse_pos)
@@ -1029,27 +1418,42 @@ class Game:
             
             if is_selected:
                 draw_gradient_rect(self.screen, ball_config['gradient'], button_rect, vertical=True)
-                draw_rounded_rect(self.screen, GOLD, button_rect, 10, border_width=4)
-                GameAssets.draw_text(self.screen, "● 当前", button_rect.right - 35, button_rect.top + 5, FONT_SIZE['tiny'], GOLD)
+                draw_rounded_rect(self.screen, GOLD, button_rect, 12, border_width=3)
+                
+                selected_badge = pygame.Surface((50, 18), pygame.SRCALPHA)
+                draw_rounded_rect(selected_badge, GOLD, (0, 0, 50, 18), 9)
+                self.screen.blit(selected_badge, (button_rect.right - 55, button_rect.top + 5))
+                GameAssets.draw_text(self.screen, "选中", button_rect.right - 30, button_rect.top + 7, FONT_SIZE['tiny'], BLACK, center=True, bold=True)
             elif is_hover:
-                lighter_gradient = [tuple(min(c + 30, 255) for c in color) for color in ball_config['gradient']]
+                lighter_gradient = [tuple(min(c + 40, 255) for c in color) for color in ball_config['gradient']]
                 draw_gradient_rect(self.screen, lighter_gradient, button_rect, vertical=True)
-                draw_rounded_rect(self.screen, WHITE, button_rect, 10, border_width=2)
+                draw_rounded_rect(self.screen, WHITE, button_rect, 12, border_width=2)
             else:
-                faded_gradient = [tuple(int(c * 0.7) for c in color) for color in ball_config['gradient']]
+                faded_gradient = [tuple(int(c * 0.6) for c in color) for color in ball_config['gradient']]
                 draw_gradient_rect(self.screen, faded_gradient, button_rect, vertical=True)
-                draw_rounded_rect(self.screen, (80, 80, 80), button_rect, 10, border_width=2)
+                draw_rounded_rect(self.screen, (100, 100, 100), button_rect, 12, border_width=2)
                 
             preview_x = button_rect.x + 28
             preview_y = button_rect.centery
-            pygame.draw.circle(self.screen, ball_config['color'], (preview_x, preview_y), 14)
-            pygame.draw.circle(self.screen, WHITE, (preview_x - 4, preview_y - 4), 5)
+            pygame.draw.circle(self.screen, ball_config['color'], (preview_x, preview_y), 16)
+            
+            highlight_surface = pygame.Surface((10, 10), pygame.SRCALPHA)
+            pygame.draw.circle(highlight_surface, (255, 255, 255, 150), (5, 5), 5)
+            self.screen.blit(highlight_surface, (preview_x - 8, preview_y - 8))
             
             text_x = button_rect.x + 55
-            GameAssets.draw_text(self.screen, ball_config['name'], text_x, button_rect.centery - 10, FONT_SIZE['small'], WHITE, bold=True)
+            GameAssets.draw_text(self.screen, ball_config['name'], text_x, button_rect.centery - 12, FONT_SIZE['small'], WHITE, bold=True)
             
             remaining = self.balls_available[self.current_ball_index:].count(ball_type)
-            GameAssets.draw_text(self.screen, f"剩余: {remaining} 个", text_x, button_rect.centery + 8, FONT_SIZE['tiny'], (220, 220, 220))
+            remaining_text = f"×{remaining}"
+            GameAssets.draw_text(self.screen, remaining_text, text_x, button_rect.centery + 6, FONT_SIZE['medium'], GOLD, bold=True)
+            
+            desc_font = GameAssets.get_font(FONT_SIZE['tiny'])
+            desc_lines = self.wrap_text(ball_config['description'], desc_font, 90)
+            for j, line in enumerate(desc_lines):
+                GameAssets.draw_text(self.screen, line, text_x, button_rect.centery + 22 + j * 12, FONT_SIZE['tiny'], LIGHT_GRAY)
+        
+        return button_rects
             
     def draw_level_complete(self):
         self.draw_background()
@@ -1205,65 +1609,54 @@ class Game:
                                 
             elif self.state == STATE_PLAYING:
                 if event.type == pygame.MOUSEBUTTONDOWN:
-                    pause_button, restart_button = self.draw_game()
+                    pause_button, restart_button, ball_selector_buttons = self.draw_game()
                     
                     if pause_button.collidepoint(event.pos):
                         self.state = STATE_PAUSED
                     elif restart_button.collidepoint(event.pos):
                         self.load_level(self.current_level)
                     else:
-                        unique_ball_types = []
-                        seen = set()
-                        for ball_type in self.balls_available[self.current_ball_index:]:
-                            if ball_type not in seen:
-                                seen.add(ball_type)
-                                unique_ball_types.append(ball_type)
-                                
-                        ball_start_x = self.slingshot.x
-                        ball_start_y = self.slingshot.y - 40
+                        ball_selector_clicked = False
+                        for button_rect, ball_type in ball_selector_buttons:
+                            if button_rect.collidepoint(event.pos):
+                                remaining_indices = [j for j, t in enumerate(self.balls_available) if j >= self.current_ball_index and t == ball_type]
+                                if remaining_indices:
+                                    target_index = remaining_indices[0]
+                                    if target_index != self.current_ball_index:
+                                        self.balls_available[self.current_ball_index], self.balls_available[target_index] = \
+                                            self.balls_available[target_index], self.balls_available[self.current_ball_index]
+                                        self.balls.pop()
+                                        self.spawn_new_ball()
+                                ball_selector_clicked = True
+                                break
                         
-                        if len(unique_ball_types) > 1:
-                            selector_x = 30
-                            selector_y = 250
-                            button_width = 160
-                            button_height = 55
-                            spacing = 10
+                        if not ball_selector_clicked:
+                            ball_start_x = self.slingshot.x
+                            ball_start_y = self.slingshot.y - 40
                             
-                            for i, ball_type in enumerate(unique_ball_types):
-                                button_rect = pygame.Rect(selector_x, selector_y + i * (button_height + spacing), button_width, button_height)
-                                if button_rect.collidepoint(event.pos):
-                                    remaining_indices = [j for j, t in enumerate(self.balls_available) if j >= self.current_ball_index and t == ball_type]
-                                    if remaining_indices:
-                                        target_index = remaining_indices[0]
-                                        if target_index != self.current_ball_index:
-                                            self.balls_available[self.current_ball_index], self.balls_available[target_index] = \
-                                                self.balls_available[target_index], self.balls_available[self.current_ball_index]
-                                            self.balls.pop()
-                                            self.spawn_new_ball()
-                                    break
-                                    
-                        dx = event.pos[0] - ball_start_x
-                        dy = event.pos[1] - ball_start_y
-                        distance = math.sqrt(dx * dx + dy * dy)
-                        
-                        if distance < SLINGSHOT_MAX_PULL + 100 and not self.current_ball.is_launched:
-                            self.slingshot.is_dragging = True
-                            self.slingshot.drag_start = event.pos
-                            self.slingshot.drag_end = event.pos
+                            dx = event.pos[0] - ball_start_x
+                            dy = event.pos[1] - ball_start_y
+                            distance = math.sqrt(dx * dx + dy * dy)
+                            
+                            if distance < SLINGSHOT_MAX_PULL + 120 and not self.current_ball.is_launched:
+                                self.slingshot.is_dragging = True
+                                self.slingshot.drag_start = event.pos
+                                self.slingshot.drag_end = event.pos
                             
                 elif event.type == pygame.MOUSEBUTTONUP:
                     if self.slingshot.is_dragging and not self.current_ball.is_launched:
-                        ball_start_x = self.slingshot.x
-                        ball_start_y = self.slingshot.y - 40
+                        vx, vy = self.slingshot.get_launch_velocity()
                         
-                        dx = ball_start_x - self.slingshot.drag_end[0]
-                        dy = ball_start_y - self.slingshot.drag_end[1]
-                        
-                        if abs(dx) > 5 or abs(dy) > 5:
-                            self.current_ball.vx = dx * SLINGSHOT_POWER
-                            self.current_ball.vy = dy * SLINGSHOT_POWER
+                        if abs(vx) > 1 or abs(vy) > 1:
+                            self.current_ball.vx = vx
+                            self.current_ball.vy = vy
                             self.current_ball.is_launched = True
                             self.balls_used += 1
+                            
+                            self.slingshot.release_position = (
+                                self.current_ball.x + self.current_ball.radius,
+                                self.current_ball.y + self.current_ball.radius
+                            )
                             
                         self.slingshot.is_dragging = False
                         
