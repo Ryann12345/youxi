@@ -118,6 +118,7 @@ OBSTACLE_TYPES = {
 LEVELS = [
     {
         'name': '新手教程',
+        'difficulty': '简单',
         'balls': [
             {'type': 'normal', 'count': 5}
         ],
@@ -130,6 +131,7 @@ LEVELS = [
     },
     {
         'name': '石块挑战',
+        'difficulty': '普通',
         'balls': [
             {'type': 'normal', 'count': 4},
             {'type': 'explosive', 'count': 1}
@@ -144,6 +146,7 @@ LEVELS = [
     },
     {
         'name': '分裂狂潮',
+        'difficulty': '困难',
         'balls': [
             {'type': 'normal', 'count': 3},
             {'type': 'split', 'count': 2}
@@ -160,6 +163,7 @@ LEVELS = [
     },
     {
         'name': '终极挑战',
+        'difficulty': '地狱',
         'balls': [
             {'type': 'normal', 'count': 3},
             {'type': 'explosive', 'count': 2},

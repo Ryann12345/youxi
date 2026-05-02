@@ -758,15 +758,16 @@ class Game:
             pygame.draw.circle(cloud_surface, (255, 255, 255, 200), (55, 25), 22)
             self.screen.blit(cloud_surface, (cloud_x, cloud_y))
             
-    def draw_button(self, rect, text, colors, hover_colors=None, text_color=WHITE, border_radius=15, center_text=True):
+    def draw_button(self, rect, text, base_color, hover_color=None, text_color=WHITE, border_radius=15, center_text=True):
         is_hover = rect.collidepoint(self.mouse_pos)
         
-        if is_hover and hover_colors:
-            draw_gradient_rect(self.screen, hover_colors, rect, vertical=True)
+        if is_hover and hover_color:
+            draw_gradient_rect(self.screen, hover_color, rect, vertical=True)
         else:
-            draw_gradient_rect(self.screen, colors, rect, vertical=True)
+            draw_gradient_rect(self.screen, base_color, rect, vertical=True)
             
-        draw_rounded_rect(self.screen, WHITE, rect, border_radius, border_width=3)
+        border_color = (200, 200, 200) if not is_hover else WHITE
+        draw_rounded_rect(self.screen, border_color, rect, border_radius, border_width=2)
         
         if center_text:
             GameAssets.draw_text(self.screen, text, rect.centerx, rect.centery, FONT_SIZE['medium'], text_color, center=True, bold=True)
@@ -778,15 +779,19 @@ class Game:
     def draw_menu(self):
         self.draw_background()
         
-        title_rect = GameAssets.draw_text(self.screen, "魔法弹弓大冒险", SCREEN_WIDTH // 2, 120, FONT_SIZE['title'], PURPLE, center=True, bold=True)
-        GameAssets.draw_text(self.screen, "Magic Slingshot Adventure", SCREEN_WIDTH // 2, 180, FONT_SIZE['subtitle'], BLUE, center=True)
+        GameAssets.draw_text(self.screen, "魔法弹弓大冒险", SCREEN_WIDTH // 2, 120, FONT_SIZE['title'], (120, 60, 160), center=True, bold=True)
+        GameAssets.draw_text(self.screen, "用智慧和技巧消灭所有怪物！", SCREEN_WIDTH // 2, 180, FONT_SIZE['medium'], (80, 80, 80), center=True)
         
         start_button = pygame.Rect(SCREEN_WIDTH // 2 - 120, 280, 240, 70)
-        is_start_hover = self.draw_button(start_button, "开始游戏", GRADIENT_GREEN, [(100, 220, 100), (120, 240, 120), (140, 255, 140)])
+        start_colors = [(40, 120, 40), (60, 150, 60), (80, 180, 80)]
+        start_hover = [(50, 140, 50), (70, 170, 70), (90, 200, 90)]
+        is_start_hover = self.draw_button(start_button, "开始游戏", start_colors, start_hover)
         self.button_hover = 'start' if is_start_hover else None
         
         level_button = pygame.Rect(SCREEN_WIDTH // 2 - 120, 380, 240, 70)
-        is_level_hover = self.draw_button(level_button, "关卡选择", GRADIENT_BLUE, [(100, 180, 255), (120, 200, 255), (140, 220, 255)])
+        level_colors = [(40, 80, 140), (60, 110, 170), (80, 140, 200)]
+        level_hover = [(50, 100, 160), (70, 130, 190), (90, 160, 220)]
+        is_level_hover = self.draw_button(level_button, "关卡选择", level_colors, level_hover)
         if is_level_hover:
             self.button_hover = 'level'
             
@@ -795,10 +800,12 @@ class Game:
     def draw_level_select(self):
         self.draw_background()
         
-        GameAssets.draw_text(self.screen, "选择关卡", SCREEN_WIDTH // 2, 70, FONT_SIZE['subtitle'], PURPLE, center=True, bold=True)
+        GameAssets.draw_text(self.screen, "选择关卡", SCREEN_WIDTH // 2, 70, FONT_SIZE['subtitle'], (120, 60, 160), center=True, bold=True)
         
         back_button = pygame.Rect(50, 40, 120, 50)
-        is_back_hover = self.draw_button(back_button, "返回", GRADIENT_RED, [(240, 100, 100), (255, 120, 120), (255, 140, 140)])
+        back_colors = [(140, 40, 40), (170, 60, 60), (200, 80, 80)]
+        back_hover = [(160, 50, 50), (190, 70, 70), (220, 90, 90)]
+        is_back_hover = self.draw_button(back_button, "返回", back_colors, back_hover)
         self.button_hover = 'back' if is_back_hover else None
         
         level_buttons = []
@@ -812,14 +819,13 @@ class Game:
             button_rect = pygame.Rect(x, y, 160, 160)
             
             if is_unlocked:
-                colors = GRADIENT_GREEN
-                hover_colors = [(100, 220, 100), (120, 240, 120), (140, 255, 140)]
+                colors = [(60, 100, 60), (80, 130, 80), (100, 160, 100)]
+                hover_colors = [(70, 120, 70), (90, 150, 90), (110, 180, 110)]
             else:
-                colors = [GRAY, DARK_GRAY, (100, 100, 100)]
+                colors = [(60, 60, 60), (80, 80, 80), (100, 100, 100)]
                 hover_colors = None
                 
             draw_gradient_rect(self.screen, colors, button_rect, vertical=True)
-            draw_rounded_rect(self.screen, WHITE, button_rect, 20, border_width=3)
             
             is_hover = button_rect.collidepoint(self.mouse_pos)
             if is_hover and is_unlocked:
@@ -827,21 +833,35 @@ class Game:
                 if hover_colors:
                     draw_gradient_rect(self.screen, hover_colors, button_rect, vertical=True)
                     
-            GameAssets.draw_text(self.screen, f"{i + 1}", button_rect.centerx, button_rect.centery - 35, FONT_SIZE['title'], WHITE, center=True, bold=True)
+            border_color = (100, 100, 100) if not is_hover else (200, 200, 200)
+            draw_rounded_rect(self.screen, border_color, button_rect, 20, border_width=3)
+            
+            GameAssets.draw_text(self.screen, f"第 {i + 1} 关", button_rect.centerx, button_rect.centery - 50, FONT_SIZE['medium'], WHITE, center=True, bold=True)
             
             name_font = GameAssets.get_font(FONT_SIZE['small'])
             name_lines = self.wrap_text(level['name'], name_font, 140)
             for j, line in enumerate(name_lines):
-                GameAssets.draw_text(self.screen, line, button_rect.centerx, button_rect.centery + 5 + j * 25, FONT_SIZE['small'], WHITE, center=True)
+                GameAssets.draw_text(self.screen, line, button_rect.centerx, button_rect.centery - 20 + j * 22, FONT_SIZE['small'], WHITE, center=True)
+            
+            difficulty = level.get('difficulty', '普通')
+            if difficulty == '简单':
+                diff_color = (100, 200, 100)
+            elif difficulty == '普通':
+                diff_color = (200, 200, 100)
+            elif difficulty == '困难':
+                diff_color = (200, 150, 100)
+            else:
+                diff_color = (200, 100, 100)
+            GameAssets.draw_text(self.screen, f"难度: {difficulty}", button_rect.centerx, button_rect.centery + 10, FONT_SIZE['tiny'], diff_color, center=True)
                 
             if i in self.level_stars:
                 stars = self.level_stars[i]
                 star_text = "★" * stars + "☆" * (3 - stars)
-                GameAssets.draw_text(self.screen, star_text, button_rect.centerx, button_rect.centery + 50, FONT_SIZE['large'], GOLD, center=True)
+                GameAssets.draw_text(self.screen, star_text, button_rect.centerx, button_rect.centery + 35, FONT_SIZE['large'], GOLD, center=True)
             elif is_unlocked:
-                GameAssets.draw_text(self.screen, "☆☆☆", button_rect.centerx, button_rect.centery + 50, FONT_SIZE['large'], GRAY, center=True)
+                GameAssets.draw_text(self.screen, "☆☆☆", button_rect.centerx, button_rect.centery + 35, FONT_SIZE['large'], (150, 150, 150), center=True)
             else:
-                GameAssets.draw_text(self.screen, "🔒", button_rect.centerx, button_rect.centery + 50, FONT_SIZE['large'], DARK_GRAY, center=True)
+                GameAssets.draw_text(self.screen, "🔒 已锁定", button_rect.centerx, button_rect.centery + 35, FONT_SIZE['small'], (150, 150, 150), center=True)
                 
             level_buttons.append((button_rect, is_unlocked, i))
             
@@ -881,8 +901,10 @@ class Game:
             floating_text.draw(self.screen)
             
         if self.slingshot.is_dragging and not self.current_ball.is_launched:
-            dx = self.slingshot.x - self.slingshot.drag_end[0]
-            dy = (self.slingshot.y - 40) - self.slingshot.drag_end[1]
+            ball_start_x = self.slingshot.x
+            ball_start_y = self.slingshot.y - 40
+            dx = ball_start_x - self.slingshot.drag_end[0]
+            dy = ball_start_y - self.slingshot.drag_end[1]
             vx = dx * SLINGSHOT_POWER
             vy = dy * SLINGSHOT_POWER
             
@@ -953,12 +975,16 @@ class Game:
         GameAssets.draw_text(self.screen, level_text, SCREEN_WIDTH - 285, 35, FONT_SIZE['medium'], WHITE, bold=True)
         
         pause_button = pygame.Rect(SCREEN_WIDTH - 140, 90, 120, 45)
-        is_pause_hover = self.draw_button(pause_button, "暂停", GRADIENT_ORANGE, [(255, 180, 80), (255, 200, 100), (255, 220, 120)])
+        pause_colors = [(140, 100, 40), (170, 120, 60), (200, 140, 80)]
+        pause_hover = [(160, 120, 50), (190, 140, 70), (220, 160, 90)]
+        is_pause_hover = self.draw_button(pause_button, "暂停", pause_colors, pause_hover)
         if is_pause_hover:
             self.button_hover = 'pause'
             
         restart_button = pygame.Rect(SCREEN_WIDTH - 140, 145, 120, 45)
-        is_restart_hover = self.draw_button(restart_button, "重开", GRADIENT_RED, [(240, 100, 100), (255, 120, 120), (255, 140, 140)])
+        restart_colors = [(140, 40, 40), (170, 60, 60), (200, 80, 80)]
+        restart_hover = [(160, 50, 50), (190, 70, 70), (220, 90, 90)]
+        is_restart_hover = self.draw_button(restart_button, "重开", restart_colors, restart_hover)
         if is_restart_hover:
             self.button_hover = 'restart'
             
@@ -982,15 +1008,19 @@ class Game:
             return
             
         selector_x = 30
-        selector_y = 230
-        button_width = 140
-        button_height = 50
+        selector_y = 250
+        button_width = 160
+        button_height = 55
         spacing = 10
         
-        GameAssets.draw_text(self.screen, "选择球类型:", selector_x, selector_y - 20, FONT_SIZE['small'], BLACK)
+        selector_bg = pygame.Surface((button_width + 20, len(unique_ball_types) * (button_height + spacing) + 30), pygame.SRCALPHA)
+        selector_bg.fill((0, 0, 0, 80))
+        self.screen.blit(selector_bg, (selector_x - 10, selector_y - 15))
+        
+        GameAssets.draw_text(self.screen, "【选择球类型】", selector_x + 10, selector_y - 5, FONT_SIZE['small'], WHITE, bold=True)
         
         for i, ball_type in enumerate(unique_ball_types):
-            button_rect = pygame.Rect(selector_x, selector_y + i * (button_height + spacing), button_width, button_height)
+            button_rect = pygame.Rect(selector_x, selector_y + 5 + i * (button_height + spacing), button_width, button_height)
             
             is_selected = ball_type == self.selected_ball_type
             is_hover = button_rect.collidepoint(self.mouse_pos)
@@ -1000,6 +1030,7 @@ class Game:
             if is_selected:
                 draw_gradient_rect(self.screen, ball_config['gradient'], button_rect, vertical=True)
                 draw_rounded_rect(self.screen, GOLD, button_rect, 10, border_width=4)
+                GameAssets.draw_text(self.screen, "● 当前", button_rect.right - 35, button_rect.top + 5, FONT_SIZE['tiny'], GOLD)
             elif is_hover:
                 lighter_gradient = [tuple(min(c + 30, 255) for c in color) for color in ball_config['gradient']]
                 draw_gradient_rect(self.screen, lighter_gradient, button_rect, vertical=True)
@@ -1007,18 +1038,18 @@ class Game:
             else:
                 faded_gradient = [tuple(int(c * 0.7) for c in color) for color in ball_config['gradient']]
                 draw_gradient_rect(self.screen, faded_gradient, button_rect, vertical=True)
-                draw_rounded_rect(self.screen, DARK_GRAY, button_rect, 10, border_width=2)
+                draw_rounded_rect(self.screen, (80, 80, 80), button_rect, 10, border_width=2)
                 
-            preview_x = button_rect.x + 30
+            preview_x = button_rect.x + 28
             preview_y = button_rect.centery
-            pygame.draw.circle(self.screen, ball_config['color'], (preview_x, preview_y), 12)
-            pygame.draw.circle(self.screen, WHITE, (preview_x - 3, preview_y - 3), 4)
+            pygame.draw.circle(self.screen, ball_config['color'], (preview_x, preview_y), 14)
+            pygame.draw.circle(self.screen, WHITE, (preview_x - 4, preview_y - 4), 5)
             
             text_x = button_rect.x + 55
             GameAssets.draw_text(self.screen, ball_config['name'], text_x, button_rect.centery - 10, FONT_SIZE['small'], WHITE, bold=True)
             
             remaining = self.balls_available[self.current_ball_index:].count(ball_type)
-            GameAssets.draw_text(self.screen, f"剩余: {remaining}", text_x, button_rect.centery + 8, FONT_SIZE['tiny'], LIGHT_GRAY)
+            GameAssets.draw_text(self.screen, f"剩余: {remaining} 个", text_x, button_rect.centery + 8, FONT_SIZE['tiny'], (220, 220, 220))
             
     def draw_level_complete(self):
         self.draw_background()
@@ -1188,11 +1219,14 @@ class Game:
                                 seen.add(ball_type)
                                 unique_ball_types.append(ball_type)
                                 
+                        ball_start_x = self.slingshot.x
+                        ball_start_y = self.slingshot.y - 40
+                        
                         if len(unique_ball_types) > 1:
                             selector_x = 30
-                            selector_y = 230
-                            button_width = 140
-                            button_height = 50
+                            selector_y = 250
+                            button_width = 160
+                            button_height = 55
                             spacing = 10
                             
                             for i, ball_type in enumerate(unique_ball_types):
@@ -1208,19 +1242,22 @@ class Game:
                                             self.spawn_new_ball()
                                     break
                                     
-                        dx = event.pos[0] - self.slingshot.x
-                        dy = event.pos[1] - self.slingshot.y
+                        dx = event.pos[0] - ball_start_x
+                        dy = event.pos[1] - ball_start_y
                         distance = math.sqrt(dx * dx + dy * dy)
                         
-                        if distance < SLINGSHOT_MAX_PULL + 80 and not self.current_ball.is_launched:
+                        if distance < SLINGSHOT_MAX_PULL + 100 and not self.current_ball.is_launched:
                             self.slingshot.is_dragging = True
                             self.slingshot.drag_start = event.pos
                             self.slingshot.drag_end = event.pos
                             
                 elif event.type == pygame.MOUSEBUTTONUP:
                     if self.slingshot.is_dragging and not self.current_ball.is_launched:
-                        dx = self.slingshot.x - self.slingshot.drag_end[0]
-                        dy = (self.slingshot.y - 40) - self.slingshot.drag_end[1]
+                        ball_start_x = self.slingshot.x
+                        ball_start_y = self.slingshot.y - 40
+                        
+                        dx = ball_start_x - self.slingshot.drag_end[0]
+                        dy = ball_start_y - self.slingshot.drag_end[1]
                         
                         if abs(dx) > 5 or abs(dy) > 5:
                             self.current_ball.vx = dx * SLINGSHOT_POWER
@@ -1232,15 +1269,18 @@ class Game:
                         
                 elif event.type == pygame.MOUSEMOTION:
                     if self.slingshot.is_dragging:
-                        dx = event.pos[0] - self.slingshot.x
-                        dy = event.pos[1] - self.slingshot.y
+                        ball_start_x = self.slingshot.x
+                        ball_start_y = self.slingshot.y - 40
+                        
+                        dx = event.pos[0] - ball_start_x
+                        dy = event.pos[1] - ball_start_y
                         distance = math.sqrt(dx * dx + dy * dy)
                         
                         if distance > SLINGSHOT_MAX_PULL:
                             angle = math.atan2(dy, dx)
                             self.slingshot.drag_end = (
-                                self.slingshot.x + math.cos(angle) * SLINGSHOT_MAX_PULL,
-                                self.slingshot.y + math.sin(angle) * SLINGSHOT_MAX_PULL
+                                ball_start_x + math.cos(angle) * SLINGSHOT_MAX_PULL,
+                                ball_start_y + math.sin(angle) * SLINGSHOT_MAX_PULL
                             )
                         else:
                             self.slingshot.drag_end = event.pos
